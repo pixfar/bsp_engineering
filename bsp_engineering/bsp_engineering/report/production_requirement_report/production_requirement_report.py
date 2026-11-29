@@ -8,7 +8,7 @@ it always shows exactly these three warehouses (in BSP's official warehouse
 order), since this report exists specifically to look at production-feeder
 stock:
 
-    Konapara Service Center - BSP, Noakhali Karkhana - BSP, Store Room - BSP
+    Konapara Service Center - BSP, Noakhali Karkhana - BSP, Noakhali Molding - BSP, Store Room - BSP
 
 See low_stock_and_stock_summary_report.py for the full column/data shape
 this mirrors.
@@ -32,6 +32,7 @@ from bsp_engineering.utils.report_permissions import filter_permitted_warehouses
 FIXED_WAREHOUSES = [
 	"Konapara Service Center - BSP",
 	"Noakhali Karkhana - BSP",
+	"Noakhali Molding - BSP",
 	"Store Room - BSP",
 ]
 

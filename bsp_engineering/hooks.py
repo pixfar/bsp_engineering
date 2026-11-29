@@ -41,6 +41,7 @@ fixtures = [
     { "dt": "Property Setter" },
     { "dt": "Client Script" },
     { "dt": "Print Format", "filters": [["name", "like", "BSP%"]] },
+    { "dt": "Letter Head", "filters": [["name", "=", "BSP Letter Head"]] },
     { "dt": "Workflow State" },
     { "dt": "Workflow" },
     { "dt": "Role", "filters": [["name", "in", ["BSP Admin", "BSP Viewer"]]] },

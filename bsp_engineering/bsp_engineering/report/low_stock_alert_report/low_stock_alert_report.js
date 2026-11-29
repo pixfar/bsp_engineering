@@ -20,6 +20,13 @@ frappe.query_reports["Low Stock Alert Report"] = {
 			"label": __("Item"),
 			"fieldtype": "Link",
 			"options": "Item"
+		},
+		{
+			"fieldname": "production_group",
+			"label": __("Production Group"),
+			"fieldtype": "MultiSelectList",
+			"options": "Production Group",
+			"get_data": (txt) => frappe.db.get_link_options("Production Group", txt)
 		}
 	],
 

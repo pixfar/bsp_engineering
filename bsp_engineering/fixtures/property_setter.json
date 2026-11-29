@@ -3246,5 +3246,95 @@
   "property_type": "Text",
   "row_name": null,
   "value": "0"
+ },
+ {
+  "doc_type": "Payment Entry",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Payment Entry-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Payment Entry"
+ },
+ {
+  "doc_type": "Molding Weekly Wastage",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Molding Weekly Wastage-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Molding Weekly Wastage"
+ },
+ {
+  "doc_type": "Molding Daily Production",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Molding Daily Production-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Molding Daily Production"
+ },
+ {
+  "doc_type": "Expense Claim",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Expense Claim-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Expense Claim"
+ },
+ {
+  "doc_type": "Work Order",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Work Order-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Work Order"
+ },
+ {
+  "doc_type": "Production Requirement",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Production Requirement-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Production Requirement"
+ },
+ {
+  "doc_type": "Stock Entry",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Stock Entry-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Stock Entry"
+ },
+ {
+  "doc_type": "BOM",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "BOM-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP BOM"
+ },
+ {
+  "doc_type": "Production Plan",
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocType",
+  "is_system_generated": 1,
+  "name": "Production Plan-main-default_print_format",
+  "property": "default_print_format",
+  "property_type": "Data",
+  "value": "BSP Production Plan"
  }
 ]

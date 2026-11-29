@@ -126,6 +126,12 @@ def get_data(filters):
 	if filters.get("item_code"):
 		query = query.where(alert_dt.parent == filters.item_code)
 
+	production_groups = filters.get("production_group")
+	if production_groups and frappe.get_meta("Item").has_field("custom_production_group"):
+		if isinstance(production_groups, str):
+			production_groups = frappe.parse_json(production_groups) if production_groups.startswith("[") else [production_groups]
+		query = query.where(item_dt.custom_production_group.isin([pg for pg in production_groups if pg]))
+
 	result = query.run(as_dict=True)
 
 	for row in result:
