@@ -1,3 +1,31 @@
+/* Bangla-capable font: system fallbacks make ১ look like 9 */
+@font-face {
+	font-family: "Hind Siliguri";
+	font-weight: normal;
+	font-style: normal;
+	src: url("/assets/bsp_engineering/fonts/hind_siliguri/HindSiliguri-Regular.ttf") format("truetype");
+}
+@font-face {
+	font-family: "Hind Siliguri";
+	font-weight: bold;
+	font-style: normal;
+	src: url("/assets/bsp_engineering/fonts/hind_siliguri/HindSiliguri-Bold.ttf") format("truetype");
+}
+.print-format,
+.print-format table,
+.print-format td,
+.print-format th,
+.print-format div,
+.print-format span,
+.print-format p,
+.bsp-sheet,
+.bsp-letterhead,
+.bsp-items,
+.bsp-meta,
+.bsp-summary {
+	font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif !important;
+}
+
 .form-control {
     border: 1px solid #000000 !important;
 }
