@@ -1,4 +1,21 @@
 import frappe
+from frappe.utils import flt
+
+
+def get_item_weight(item_code):
+	"""Weight per unit for print Total Weight.
+
+	BSP stores weight on Item.custom_default_weigt_of_measure (typo field
+	name kept for compatibility). Falls back to ERPNext weight_per_unit.
+	"""
+	if not item_code:
+		return 0.0
+	custom = frappe.db.get_value(
+		'Item', item_code, 'custom_default_weigt_of_measure'
+	)
+	if custom:
+		return flt(custom)
+	return flt(frappe.db.get_value('Item', item_code, 'weight_per_unit') or 0)
 
 
 def get_account_balance_on(account, date=None, company=None):

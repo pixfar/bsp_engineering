@@ -40,33 +40,44 @@ def execute(filters=None):
 
 def get_columns():
 	return [
-		{"label": _("Warehouse Name"), "fieldname": "warehouse_name", "fieldtype": "Data", "width": 220},
-		{"label": _("Total Invoice"), "fieldname": "total_invoice", "fieldtype": "Int", "width": 110},
-		{"label": _("Total Sales Amount"), "fieldname": "total_sales_amount", "fieldtype": "Currency", "width": 140},
-		{"label": _("Total Discount"), "fieldname": "total_discount", "fieldtype": "Currency", "width": 120},
-		{"label": _("Total Due"), "fieldname": "total_due", "fieldtype": "Currency", "width": 120},
-		{"label": _("Total Collection"), "fieldname": "total_collection", "fieldtype": "Currency", "width": 140},
-		{"label": _("Purchase Paid"), "fieldname": "purchase_paid", "fieldtype": "Currency", "width": 130},
+		{
+			"label": _("Warehouse / Location"),
+			"fieldname": "warehouse_name",
+			"fieldtype": "Data",
+			"width": 200,
+		},
+		{
+			"label": _("Opening Bal."),
+			"fieldname": "opening_balance",
+			"fieldtype": "Currency",
+			"width": 130,
+		},
+		{"label": _("Invoices"), "fieldname": "total_invoice", "fieldtype": "Int", "width": 90},
+		{"label": _("Sales"), "fieldname": "total_sales_amount", "fieldtype": "Currency", "width": 120},
+		{"label": _("Discount"), "fieldname": "total_discount", "fieldtype": "Currency", "width": 110},
+		{"label": _("Due"), "fieldname": "total_due", "fieldtype": "Currency", "width": 110},
+		{"label": _("Collection"), "fieldname": "total_collection", "fieldtype": "Currency", "width": 120},
+		{"label": _("Purchase Paid"), "fieldname": "purchase_paid", "fieldtype": "Currency", "width": 120},
 		{
 			"label": _("Fund Transfer"),
 			"fieldname": "fund_transfer_income",
 			"fieldtype": "Currency",
-			"width": 150,
+			"width": 130,
 		},
-		{"label": _("Total Expense"), "fieldname": "total_expense", "fieldtype": "Currency", "width": 120},
-		{"label": _("Net Cash Balance"), "fieldname": "net_cash_balance", "fieldtype": "Currency", "width": 140},
-		{"label": _("Bank Deposit"), "fieldname": "bank_deposit", "fieldtype": "Currency", "width": 130},
+		{"label": _("Expense"), "fieldname": "total_expense", "fieldtype": "Currency", "width": 110},
+		{"label": _("Net Cash"), "fieldname": "net_cash_balance", "fieldtype": "Currency", "width": 120},
+		{"label": _("Bank Deposit"), "fieldname": "bank_deposit", "fieldtype": "Currency", "width": 120},
 		{
-			"label": _("Other Ledger Activity"),
+			"label": _("Other Ledger"),
 			"fieldname": "other_ledger_activity",
 			"fieldtype": "Currency",
-			"width": 150,
+			"width": 120,
 		},
 		{
-			"label": _("Closing Cash Balance"),
+			"label": _("Closing Cash"),
 			"fieldname": "closing_cash_balance",
 			"fieldtype": "Currency",
-			"width": 150,
+			"width": 130,
 		},
 	]
 
@@ -184,11 +195,10 @@ def get_data(filters, from_date, to_date):
 	}
 
 	from bsp_engineering.utils.warehouse_accounts import get_accounts_for_warehouse
+	from bsp_engineering.utils.warehouse_sort import sort_warehouses
 
 	data = []
 	# Rows follow BSP's official warehouse order (Warehouse Sort Order).
-	from bsp_engineering.utils.warehouse_sort import sort_warehouses
-
 	for wh in sort_warehouses(warehouses):
 		b = totals_by_wh.get(wh) or _empty_bucket()
 		net_cash_balance = (
@@ -213,7 +223,9 @@ def get_data(filters, from_date, to_date):
 
 		data.append(
 			{
+				"warehouse": wh,
 				"warehouse_name": warehouse_names.get(wh, wh),
+				"opening_balance": opening,
 				"total_invoice": b["total_invoice"],
 				"total_sales_amount": b["total_sales_amount"],
 				"total_discount": b["total_discount"],

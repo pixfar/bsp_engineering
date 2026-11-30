@@ -7,7 +7,7 @@ frappe.query_reports["Item Wise Monthly Sales Report"] = {
 			fieldname: "from_date",
 			label: __("From Date"),
 			fieldtype: "Date",
-			default: frappe.datetime.month_start(),
+			default: frappe.datetime.year_start(),
 			reqd: 1,
 		},
 		{
@@ -16,6 +16,30 @@ frappe.query_reports["Item Wise Monthly Sales Report"] = {
 			fieldtype: "Date",
 			default: frappe.datetime.get_today(),
 			reqd: 1,
+		},
+		{
+			fieldname: "months",
+			label: __("Months"),
+			fieldtype: "MultiSelectList",
+			get_data: function (txt) {
+				const months = [
+					"January",
+					"February",
+					"March",
+					"April",
+					"May",
+					"June",
+					"July",
+					"August",
+					"September",
+					"October",
+					"November",
+					"December",
+				].map((name) => ({ value: __(name), description: "" }));
+				if (!txt) return months;
+				const q = txt.toLowerCase();
+				return months.filter((m) => m.value.toLowerCase().includes(q));
+			},
 		},
 		{
 			fieldname: "company",
@@ -80,6 +104,28 @@ frappe.query_reports["Item Wise Monthly Sales Report"] = {
 			fieldtype: "MultiSelectList",
 			options: "Production Group",
 			get_data: (txt) => frappe.db.get_link_options("Production Group", txt),
+		},
+		{
+			fieldname: "shortage_qty_filter",
+			label: __("Shortage Quantity"),
+			fieldtype: "Select",
+			options: [
+				{ value: "All", label: __("All") },
+				{ value: "Greater than 0", label: __("Greater than 0") },
+				{ value: "Equal to 0", label: __("Equal to 0") },
+			],
+			default: "All",
+		},
+		{
+			fieldname: "over_qty_filter",
+			label: __("Over Quantity"),
+			fieldtype: "Select",
+			options: [
+				{ value: "All", label: __("All") },
+				{ value: "Greater than 0", label: __("Greater than 0") },
+				{ value: "Equal to 0", label: __("Equal to 0") },
+			],
+			default: "All",
 		},
 	].concat(bsp_engineering.report_zero_filters || []),
 
