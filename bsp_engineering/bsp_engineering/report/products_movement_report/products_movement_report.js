@@ -75,7 +75,17 @@ frappe.query_reports["Products Movement Report"] = {
 			],
 			default: "",
 		},
-	].concat(bsp_engineering.report_zero_filters || []),
+		{
+			fieldname: "show_all_items",
+			label: __("Show All Items"),
+			fieldtype: "Check",
+			default: 0,
+		},
+	].concat(
+		(bsp_engineering.report_zero_filters || []).filter(
+			(f) => f.fieldname === "hide_zero_columns"
+		)
+	),
 
 	formatter: function (value, row, column, data, default_formatter) {
 		if (column.fieldname === "item_code" && data && data.item_code) {

@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.query_builder import DocType
 from frappe.query_builder.functions import Coalesce, Sum
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from bsp_engineering.utils.item_category_sort import (
 	get_item_sort_map,
@@ -20,7 +20,6 @@ from bsp_engineering.utils.item_category_sort import (
 from bsp_engineering.utils.item_warehouse_matrix import (
 	date_range,
 	get_matrix_warehouses,
-	hide_zero_flags,
 	restrict_items,
 )
 
@@ -271,11 +270,12 @@ def execute(filters=None):
 	if not warehouse_names:
 		return columns, []
 
-	_hide_zero_columns, hide_zero_rows = hide_zero_flags(filters)
-	include_zero_rows = not hide_zero_rows
+	# Default: only items with In/Out movement in the date range (day-wise
+	# movement). Tick Show All Items to include opening-only / idle stock too.
+	show_all_items = cint(filters.get("show_all_items"))
 
 	by_code = {}
-	for item in _base_items(filters, include_zero_rows):
+	for item in _base_items(filters, show_all_items):
 		by_code[item.item_code] = _blank_row(item.item_code, item.item_name, item.item_group)
 
 	_add_qty(by_code, _opening_qty(filters, warehouse_names, from_date, to_date), "opening_qty")
@@ -320,15 +320,7 @@ def execute(filters=None):
 		current_stock = flt(row["opening_qty"]) + total_in - total_out
 		low_stock = flt(low_stock_map.get(item_code, 0))
 
-		if hide_zero_rows and not any(
-			[
-				flt(row["opening_qty"]),
-				total_in,
-				total_out,
-				current_stock,
-				low_stock,
-			]
-		):
+		if not show_all_items and not total_in and not total_out:
 			continue
 
 		if current_stock == 0 and low_stock == 0:
