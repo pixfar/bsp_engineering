@@ -3,8 +3,11 @@
 
 """Products Movement Report.
 
-Opening + inbound (Purchase / Transfer Received / Material Receipt)
-- outbound (Sales / Transfer Send / Material Issue) = Current Stock.
+Opening + all stock In movements - all stock Out movements = Current Stock.
+Only vouchers that actually moved stock are counted (update_stock invoices,
+submitted Delivery Notes / Purchase Receipts, submitted Stock Entries).
+In-transit warehouses are excluded so undelivered transfers do not inflate
+destination / available stock.
 """
 
 import frappe
@@ -21,6 +24,26 @@ from bsp_engineering.utils.item_warehouse_matrix import (
 	date_range,
 	get_matrix_warehouses,
 	restrict_items,
+)
+
+# Qty fields that increase warehouse stock in the period.
+IN_FIELDS = (
+	"purchase_qty",
+	"transfer_received",
+	"material_receipt",
+	"sales_return",
+	"finished_goods",
+	"production_received",
+)
+
+# Qty fields that decrease warehouse stock in the period.
+OUT_FIELDS = (
+	"sales_qty",
+	"transfer_send",
+	"material_issue",
+	"purchase_return",
+	"raw_materials",
+	"production_qty",
 )
 
 
@@ -44,6 +67,12 @@ def _columns():
 		{"label": _("Opening Qty"), "fieldname": "opening_qty", "fieldtype": "Float", "width": 110},
 		{"label": _("Purchase Qty"), "fieldname": "purchase_qty", "fieldtype": "Float", "width": 110},
 		{
+			"label": _("Purchase Return"),
+			"fieldname": "purchase_return",
+			"fieldtype": "Float",
+			"width": 120,
+		},
+		{
 			"label": _("Transfer Received"),
 			"fieldname": "transfer_received",
 			"fieldtype": "Float",
@@ -55,6 +84,19 @@ def _columns():
 			"fieldtype": "Float",
 			"width": 130,
 		},
+		{"label": _("Sales Return"), "fieldname": "sales_return", "fieldtype": "Float", "width": 110},
+		{
+			"label": _("Finished Goods"),
+			"fieldname": "finished_goods",
+			"fieldtype": "Float",
+			"width": 120,
+		},
+		{
+			"label": _("Production In"),
+			"fieldname": "production_received",
+			"fieldtype": "Float",
+			"width": 120,
+		},
 		{"label": _("Total In Qty"), "fieldname": "total_in_qty", "fieldtype": "Float", "width": 110},
 		{"label": _("Sales Qty"), "fieldname": "sales_qty", "fieldtype": "Float", "width": 100},
 		{"label": _("Transfer Send"), "fieldname": "transfer_send", "fieldtype": "Float", "width": 120},
@@ -64,6 +106,18 @@ def _columns():
 			"fieldtype": "Float",
 			"width": 120,
 		},
+		{
+			"label": _("Raw Materials"),
+			"fieldname": "raw_materials",
+			"fieldtype": "Float",
+			"width": 120,
+		},
+		{
+			"label": _("Production"),
+			"fieldname": "production_qty",
+			"fieldtype": "Float",
+			"width": 110,
+		},
 		{"label": _("Total Out Qty"), "fieldname": "total_out_qty", "fieldtype": "Float", "width": 110},
 		{"label": _("Current Stock"), "fieldname": "current_stock", "fieldtype": "Float", "width": 120},
 		{"label": _("Low Stock"), "fieldname": "low_stock", "fieldtype": "Float", "width": 100},
@@ -72,23 +126,20 @@ def _columns():
 
 
 def _blank_row(item_code, item_name="", item_group=""):
-	return {
+	row = {
 		"item_code": item_code,
 		"item_name": item_name,
 		"item_group": item_group,
 		"opening_qty": 0.0,
-		"purchase_qty": 0.0,
-		"transfer_received": 0.0,
-		"material_receipt": 0.0,
 		"total_in_qty": 0.0,
-		"sales_qty": 0.0,
-		"transfer_send": 0.0,
-		"material_issue": 0.0,
 		"total_out_qty": 0.0,
 		"current_stock": 0.0,
 		"low_stock": 0.0,
 		"stock_status": "",
 	}
+	for fieldname in IN_FIELDS + OUT_FIELDS:
+		row[fieldname] = 0.0
+	return row
 
 
 def _add_qty(by_code, rows, fieldname):
@@ -160,7 +211,31 @@ def _opening_qty(filters, warehouse_names, from_date, to_date):
 	return query.run(as_dict=True)
 
 
+def _stock_warehouses(filters):
+	"""Leaf warehouses used for movement/current stock, transit excluded.
+
+	Material Transfer dispatch parks qty in the company in-transit warehouse
+	until receipt is confirmed -- that warehouse must not count as available
+	stock on this report.
+	"""
+	warehouses = get_matrix_warehouses(filters)
+	names = [row.name for row in warehouses]
+	if not names:
+		return []
+	warehouse = DocType("Warehouse")
+	rows = (
+		frappe.qb.from_(warehouse)
+		.select(warehouse.name)
+		.where(warehouse.name.isin(names))
+		.where(Coalesce(warehouse.warehouse_type, "") != "Transit")
+	).run(as_dict=True)
+	# Keep original order from get_matrix_warehouses.
+	allowed = {row.name for row in rows}
+	return [name for name in names if name in allowed]
+
+
 def _invoice_qty(filters, warehouse_names, parent, child, returns_only=False):
+	"""Invoice qty that actually updated stock (update_stock=1 only)."""
 	from_date, to_date = date_range(filters)
 	invoice = DocType(parent)
 	line = DocType(child)
@@ -178,6 +253,7 @@ def _invoice_qty(filters, warehouse_names, parent, child, returns_only=False):
 			Sum(Coalesce(line.stock_qty, line.qty, 0)).as_("qty"),
 		)
 		.where(invoice.docstatus == 1)
+		.where(invoice.update_stock == 1)
 		.where(line.parenttype == parent)
 		.where(line.parentfield == "items")
 		.where(invoice.posting_date[from_date:to_date])
@@ -198,7 +274,53 @@ def _invoice_qty(filters, warehouse_names, parent, child, returns_only=False):
 	return rows
 
 
-def _stock_entry_qty(filters, warehouse_names, purpose, warehouse_field, exclude_opening=True):
+def _stock_voucher_qty(filters, warehouse_names, parent, child, returns_only=False):
+	"""Delivery Note / Purchase Receipt qty (these always post stock on submit)."""
+	from_date, to_date = date_range(filters)
+	voucher = DocType(parent)
+	line = DocType(child)
+	item = DocType("Item")
+	query = (
+		frappe.qb.from_(line)
+		.inner_join(voucher)
+		.on(voucher.name == line.parent)
+		.inner_join(item)
+		.on(item.name == line.item_code)
+		.select(
+			item.name.as_("item_code"),
+			item.item_name,
+			item.item_group,
+			Sum(Coalesce(line.stock_qty, line.qty, 0)).as_("qty"),
+		)
+		.where(voucher.docstatus == 1)
+		.where(line.parenttype == parent)
+		.where(line.parentfield == "items")
+		.where(voucher.posting_date[from_date:to_date])
+		.where(line.warehouse.isin(warehouse_names))
+		.groupby(item.name, item.item_name, item.item_group)
+	)
+	if filters.get("company"):
+		query = query.where(voucher.company == filters.company)
+	if returns_only:
+		query = query.where(voucher.is_return == 1)
+	else:
+		query = query.where(Coalesce(voucher.is_return, 0) == 0)
+	query = restrict_items(query, item, filters)
+	rows = query.run(as_dict=True)
+	if returns_only:
+		for row in rows:
+			row.qty = abs(flt(row.qty))
+	return rows
+
+
+def _stock_entry_qty(
+	filters,
+	warehouse_names,
+	purpose,
+	warehouse_field,
+	exclude_opening=True,
+	finished_only=None,
+):
 	from_date, to_date = date_range(filters)
 	entry = DocType("Stock Entry")
 	line = DocType("Stock Entry Detail")
@@ -223,6 +345,10 @@ def _stock_entry_qty(filters, warehouse_names, purpose, warehouse_field, exclude
 		.where(warehouse_column.isin(warehouse_names))
 		.groupby(item.name, item.item_name, item.item_group)
 	)
+	if finished_only is True:
+		query = query.where(Coalesce(line.is_finished_item, 0) == 1)
+	elif finished_only is False:
+		query = query.where(Coalesce(line.is_finished_item, 0) == 0)
 	if exclude_opening:
 		# Opening vouchers are counted in Opening Qty, not period In/Out.
 		query = query.where(Coalesce(entry.is_opening, "No") != "Yes")
@@ -265,8 +391,7 @@ def execute(filters=None):
 	from_date, to_date = date_range(filters)
 	columns = _columns()
 
-	warehouses = get_matrix_warehouses(filters)
-	warehouse_names = [row.name for row in warehouses]
+	warehouse_names = _stock_warehouses(filters)
 	if not warehouse_names:
 		return columns, []
 
@@ -279,9 +404,18 @@ def execute(filters=None):
 		by_code[item.item_code] = _blank_row(item.item_code, item.item_name, item.item_group)
 
 	_add_qty(by_code, _opening_qty(filters, warehouse_names, from_date, to_date), "opening_qty")
+
+	# --- Inbound (only stock-posting vouchers) ---
 	_add_qty(
 		by_code,
 		_invoice_qty(filters, warehouse_names, "Purchase Invoice", "Purchase Invoice Item"),
+		"purchase_qty",
+	)
+	_add_qty(
+		by_code,
+		_stock_voucher_qty(
+			filters, warehouse_names, "Purchase Receipt", "Purchase Receipt Item"
+		),
 		"purchase_qty",
 	)
 	_add_qty(
@@ -296,7 +430,53 @@ def execute(filters=None):
 	)
 	_add_qty(
 		by_code,
+		_invoice_qty(
+			filters, warehouse_names, "Sales Invoice", "Sales Invoice Item", returns_only=True
+		),
+		"sales_return",
+	)
+	_add_qty(
+		by_code,
+		_stock_voucher_qty(
+			filters,
+			warehouse_names,
+			"Delivery Note",
+			"Delivery Note Item",
+			returns_only=True,
+		),
+		"sales_return",
+	)
+	_add_qty(
+		by_code,
+		_stock_entry_qty(
+			filters,
+			warehouse_names,
+			"Manufacture",
+			"t_warehouse",
+			finished_only=True,
+		),
+		"finished_goods",
+	)
+	# WIP / shop-floor receives raw materials for production.
+	_add_qty(
+		by_code,
+		_stock_entry_qty(
+			filters, warehouse_names, "Material Transfer for Manufacture", "t_warehouse"
+		),
+		"production_received",
+	)
+
+	# --- Outbound (only stock-posting vouchers) ---
+	_add_qty(
+		by_code,
 		_invoice_qty(filters, warehouse_names, "Sales Invoice", "Sales Invoice Item"),
+		"sales_qty",
+	)
+	_add_qty(
+		by_code,
+		_stock_voucher_qty(
+			filters, warehouse_names, "Delivery Note", "Delivery Note Item"
+		),
 		"sales_qty",
 	)
 	_add_qty(
@@ -309,14 +489,53 @@ def execute(filters=None):
 		_stock_entry_qty(filters, warehouse_names, "Material Issue", "s_warehouse"),
 		"material_issue",
 	)
+	_add_qty(
+		by_code,
+		_invoice_qty(
+			filters,
+			warehouse_names,
+			"Purchase Invoice",
+			"Purchase Invoice Item",
+			returns_only=True,
+		),
+		"purchase_return",
+	)
+	_add_qty(
+		by_code,
+		_stock_voucher_qty(
+			filters,
+			warehouse_names,
+			"Purchase Receipt",
+			"Purchase Receipt Item",
+			returns_only=True,
+		),
+		"purchase_return",
+	)
+	_add_qty(
+		by_code,
+		_stock_entry_qty(
+			filters,
+			warehouse_names,
+			"Manufacture",
+			"s_warehouse",
+			finished_only=False,
+		),
+		"raw_materials",
+	)
+	# Store / source warehouse issues materials into production.
+	_add_qty(
+		by_code,
+		_stock_entry_qty(
+			filters, warehouse_names, "Material Transfer for Manufacture", "s_warehouse"
+		),
+		"production_qty",
+	)
 
 	low_stock_map = _low_stock_map(list(by_code.keys()), warehouse_names)
 	data = []
 	for item_code, row in by_code.items():
-		total_in = (
-			flt(row["purchase_qty"]) + flt(row["transfer_received"]) + flt(row["material_receipt"])
-		)
-		total_out = flt(row["sales_qty"]) + flt(row["transfer_send"]) + flt(row["material_issue"])
+		total_in = sum(flt(row[fieldname]) for fieldname in IN_FIELDS)
+		total_out = sum(flt(row[fieldname]) for fieldname in OUT_FIELDS)
 		current_stock = flt(row["opening_qty"]) + total_in - total_out
 		low_stock = flt(low_stock_map.get(item_code, 0))
 

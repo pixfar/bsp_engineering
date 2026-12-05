@@ -100,6 +100,18 @@ frappe.query_reports["Products Movement Report"] = {
 		if (column.fieldname === "total_in_qty" || column.fieldname === "total_out_qty") {
 			return `<span style="background:#dbeafe;padding:2px 6px;border-radius:3px;display:inline-block;">${value}</span>`;
 		}
+		if (
+			["sales_return", "finished_goods", "production_received"].includes(column.fieldname) &&
+			data[column.fieldname]
+		) {
+			return `<span style="background:#e0f2fe;padding:2px 6px;border-radius:3px;display:inline-block;">${value}</span>`;
+		}
+		if (
+			["purchase_return", "raw_materials", "production_qty"].includes(column.fieldname) &&
+			data[column.fieldname]
+		) {
+			return `<span style="background:#ffedd5;padding:2px 6px;border-radius:3px;display:inline-block;">${value}</span>`;
+		}
 		if (column.fieldname === "current_stock") {
 			return `<span style="background:#dcfce7;padding:2px 6px;border-radius:3px;display:inline-block;">${value}</span>`;
 		}
