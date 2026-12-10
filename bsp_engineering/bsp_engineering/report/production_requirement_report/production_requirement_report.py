@@ -2,13 +2,13 @@
 # For license information, please see license.txt
 
 """Production Requirement Report -- a fixed-warehouse copy of Low Stock and
-Stock Summary Report ("For Dalai Order"). Same item universe, same Low
-Qty/Stock/Total columns and same red "needs a Dalai order" flag, but instead
-of a warehouse picker it always shows exactly these three warehouses, in
-this fixed order, since this report exists specifically to look at
-production-feeder stock:
+Stock Summary Report ("For Dalai Order"). Same Low Qty/Stock/Total columns
+and same red "needs a Dalai order" flag, but instead of a warehouse picker
+it always shows exactly these three warehouses (in BSP's official warehouse
+order), since this report exists specifically to look at production-feeder
+stock:
 
-    Noakhali Karkhana - BSP, Konapara Service Center - BSP, Store Room - BSP
+    Konapara Service Center - BSP, Noakhali Karkhana - BSP, Noakhali Molding - BSP, Store Room - BSP
 
 See low_stock_and_stock_summary_report.py for the full column/data shape
 this mirrors.
@@ -23,11 +23,16 @@ from frappe import _
 from frappe.query_builder import DocType
 from frappe.utils import flt
 
-# Fixed, in display order -- not user-selectable, unlike the report this is
-# copied from.
+from bsp_engineering.utils.item_category_sort import get_item_sort_map, sort_rows_by_item_category
+from bsp_engineering.utils.warehouse_sort import sort_warehouses
+from bsp_engineering.utils.report_permissions import filter_permitted_warehouses
+
+# Fixed -- not user-selectable, unlike the report this is copied from.
+# Display order comes from Warehouse Sort Order (see get_warehouses).
 FIXED_WAREHOUSES = [
-	"Noakhali Karkhana - BSP",
 	"Konapara Service Center - BSP",
+	"Noakhali Karkhana - BSP",
+	"Noakhali Molding - BSP",
 	"Store Room - BSP",
 ]
 
@@ -41,7 +46,7 @@ def execute(filters=None):
 
 
 def get_warehouses():
-	"""The fixed three warehouses, in FIXED_WAREHOUSES order -- looked up
+	"""The fixed three warehouses, in BSP's official warehouse order -- looked up
 	rather than hardcoding warehouse_name too, so a Warehouse rename is
 	picked up automatically. A warehouse that's been deleted/renamed out
 	from under FIXED_WAREHOUSES is silently skipped rather than erroring,
@@ -54,13 +59,26 @@ def get_warehouses():
 		.run(as_dict=True)
 	)
 	by_name = {row.name: row for row in rows}
-	return [by_name[name] for name in FIXED_WAREHOUSES if name in by_name]
+	# Columns follow BSP's official warehouse order (Warehouse Sort Order),
+	# not the order FIXED_WAREHOUSES happens to be written in.
+	# A warehouse/territory-restricted user gets only their own columns.
+	return filter_permitted_warehouses(
+		sort_warehouses([by_name[name] for name in FIXED_WAREHOUSES if name in by_name], key="name"),
+		key="name",
+	)
 
 
 def get_columns(warehouses):
 	columns = [
 		{"label": _("Item Code"), "fieldname": "item_code", "fieldtype": "Link", "options": "Item", "width": 150},
 		{"label": _("Item Name"), "fieldname": "item_name", "fieldtype": "Data", "width": 200},
+		{
+			"label": _("Item Group"),
+			"fieldname": "item_group",
+			"fieldtype": "Link",
+			"options": "Item Group",
+			"width": 130,
+		},
 	]
 
 	for idx, wh in enumerate(warehouses):
@@ -90,23 +108,23 @@ def get_columns(warehouses):
 
 
 def get_items(filters, warehouse_names):
-	"""Items that have at least one Item Low Stock Alert row in one of the
-	three fixed warehouses -- the same "tracked for low stock" universe Low
-	Stock Alert Report itself draws from."""
+	"""Every item in the system (subject only to the Item Group/Item/
+	Production Group filters below) -- not just ones with a configured Item
+	Low Stock Alert row. Previously scoped to that alert-configured universe
+	(226 of 1094 items) the same way Low Stock Alert Report itself draws
+	from; reported live as "not getting all the item reports" and changed
+	by explicit request to show every item, no exceptions -- an item with
+	no alert configured for these three warehouses just shows a real Stock
+	figure from Bin (see get_data below) alongside a Low Qty of 0, rather
+	than being left out of the report entirely."""
 	if not warehouse_names:
 		return []
 
-	alert_dt = DocType("Item Low Stock Alert")
 	item_dt = DocType("Item")
 
 	query = (
-		frappe.qb.from_(alert_dt)
-		.inner_join(item_dt)
-		.on(item_dt.name == alert_dt.parent)
-		.select(item_dt.name, item_dt.item_name)
-		.distinct()
-		.where(alert_dt.parenttype == "Item")
-		.where(alert_dt.warehouse.isin(warehouse_names))
+		frappe.qb.from_(item_dt)
+		.select(item_dt.name, item_dt.item_name, item_dt.item_group)
 		.orderby(item_dt.item_name)
 	)
 
@@ -136,6 +154,9 @@ def get_items(filters, warehouse_names):
 
 def get_data(filters, warehouses):
 	warehouse_names = [wh.name for wh in warehouses]
+	if not warehouse_names:
+		# e.g. a restricted user none of whose warehouses are shown here.
+		return []
 	items = get_items(filters, warehouse_names)
 	if not items:
 		return []
@@ -167,7 +188,7 @@ def get_data(filters, warehouses):
 
 	data = []
 	for item in items:
-		row = {"item_code": item.name, "item_name": item.item_name}
+		row = {"item_code": item.name, "item_name": item.item_name, "item_group": item.item_group}
 		total_low_qty = 0.0
 		total_stock = 0.0
 		for wh_idx, wh in enumerate(warehouses):
@@ -191,4 +212,7 @@ def get_data(filters, warehouses):
 	elif stock_status == "Sufficient Stock":
 		data = [row for row in data if flt(row["total_stock"]) >= flt(row["total_low_qty"])]
 
+	# BSP's official item-category order (see item_category_sort.py), replacing
+	# the item_name ordering get_items() queried in.
+	data = sort_rows_by_item_category(data, get_item_sort_map())
 	return data

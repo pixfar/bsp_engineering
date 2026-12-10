@@ -5,6 +5,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from bsp_engineering.utils.item_category_sort import get_item_sort_map, item_category_sort_key
+from bsp_engineering.utils.report_permissions import get_report_permitted_warehouses
+
 
 NOT_RECEIVED = "Not Received"
 PARTLY_RECEIVED = "Partly Received"
@@ -38,6 +41,13 @@ def get_columns():
 			"fieldname": "item_name",
 			"fieldtype": "Data",
 			"width": 200,
+		},
+		{
+			"label": _("Item Group"),
+			"fieldname": "item_group",
+			"fieldtype": "Link",
+			"options": "Item Group",
+			"width": 130,
 		},
 		{
 			# Weighted average across every Purchase Invoice line grouped into this
@@ -166,6 +176,12 @@ def _build_conditions(filters, item_alias="item"):
 	if filters.get("item_code"):
 		conditions.append(f"{item_alias}.item_code = %(item_code)s")
 		values["item_code"] = filters.item_code
+	# A warehouse/territory-restricted user sees only their own warehouses'
+	# invoice lines.
+	permitted = get_report_permitted_warehouses()
+	if permitted is not None:
+		conditions.append(f"{item_alias}.warehouse in %(bsp_permitted_warehouses)s")
+		values["bsp_permitted_warehouses"] = tuple(permitted) or ("",)
 	return " AND ".join(conditions), values
 
 
@@ -199,6 +215,15 @@ def _build_transfer_conditions(filters, item_alias="item"):
 	if filters.get("item_code"):
 		conditions.append(f"{item_alias}.item_code = %(item_code)s")
 		values["item_code"] = filters.item_code
+	# A warehouse/territory-restricted user sees only transfers out of or
+	# into their own warehouses.
+	permitted = get_report_permitted_warehouses()
+	if permitted is not None:
+		conditions.append(
+			"(main.from_warehouse in %(bsp_permitted_warehouses)s"
+			" or main.to_warehouse in %(bsp_permitted_warehouses)s)"
+		)
+		values["bsp_permitted_warehouses"] = tuple(permitted) or ("",)
 	return " AND ".join(conditions), values
 
 
@@ -360,6 +385,21 @@ def get_data(filters):
 			bucket["transfer_dates"].add(row.posting_date)
 		bucket["transfer_qty"] += flt(row.qty)
 
+	# Item Group isn't carried on any of Purchase/Sales/Material Transfer's
+	# own Item child tables (only item_code/item_name are), so it's looked
+	# up separately here rather than joined into each of the three source
+	# queries above -- one batched query, keyed by the item codes actually
+	# present in this report's grouped buckets.
+	item_groups_by_code = {}
+	item_codes = {bucket["item_code"] for bucket in grouped.values()}
+	if item_codes:
+		item_groups_by_code = {
+			row.name: row.item_group
+			for row in frappe.get_all(
+				"Item", filters={"name": ["in", list(item_codes)]}, fields=["name", "item_group"]
+			)
+		}
+
 	data = []
 	for bucket in grouped.values():
 		purchase_qty = bucket["purchase_qty"]
@@ -376,6 +416,7 @@ def get_data(filters):
 				"do_number": bucket["do_number"],
 				"item_code": bucket["item_code"],
 				"item_name": bucket["item_name"],
+				"item_group": item_groups_by_code.get(bucket["item_code"]),
 				"rate": rate,
 				"purchase_id": ", ".join(sorted(bucket["purchase_ids"])),
 				"purchase_date": max(bucket["purchase_dates"]) if bucket["purchase_dates"] else None,
@@ -408,5 +449,9 @@ def get_data(filters):
 		# filtered after the fact here rather than in the SQL WHERE clauses.
 		data = [row for row in data if row["received_status"] == filters.received_status]
 
-	data.sort(key=lambda row: (row["do_number"] or "", row["item_code"] or ""))
+	# DO Number stays the primary grouping; items within a DO follow BSP's
+	# official item-category order (see item_category_sort.py) instead of
+	# plain alphabetical item_code.
+	sort_map = get_item_sort_map()
+	data.sort(key=lambda row: (row["do_number"] or "", item_category_sort_key(sort_map, row["item_code"])))
 	return data

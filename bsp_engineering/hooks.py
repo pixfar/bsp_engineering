@@ -12,7 +12,14 @@ app_license = "mit"
 
 # Custom CSS
 
-app_include_css = "/assets/bsp_engineering/css/theme.css"
+app_include_css = [
+    "/assets/bsp_engineering/css/theme.css",
+    "bsp_report.bundle.css",
+]
+app_include_js = [
+    "bsp_engineering.bundle.js",
+    "/assets/bsp_engineering/js/user_permission_manager.js?v=8",
+]
 
 # Fixtures 
 
@@ -34,10 +41,43 @@ fixtures = [
     { "dt": "Property Setter" },
     { "dt": "Client Script" },
     { "dt": "Print Format", "filters": [["name", "like", "BSP%"]] },
+    { "dt": "Letter Head", "filters": [["name", "=", "BSP Letter Head"]] },
     { "dt": "Workflow State" },
     { "dt": "Workflow" },
     { "dt": "Role", "filters": [["name", "in", ["BSP Admin", "BSP Viewer"]]] },
+    {
+        "dt": "Role Profile",
+        "filters": [["name", "in", ["Showroom User"]]],
+    },
+    {
+        "dt": "Module Profile",
+        "filters": [["name", "in", ["Showroom User"]]],
+    },
     { "dt": "Custom DocPerm", "filters": [["role", "=", "BSP Viewer"]] },
+    # BSP Viewer on standard ERPNext reports. A Custom Role replaces the
+    # report's own roles, so each record lists ERPNext's roles plus BSP
+    # Viewer - this keeps erpnext's report JSON untouched for updates.
+    {
+        "dt": "Custom Role",
+        "filters": [
+            [
+                "report",
+                "in",
+                [
+                    "Accounts Payable Summary",
+                    "Accounts Receivable Summary",
+                    "Customer Ledger Summary",
+                    "Item-wise Purchase Register",
+                    "Item-wise Sales Register",
+                    "Profit and Loss Statement",
+                    "Purchase Register",
+                    "Sales Register",
+                    "Stock Balance",
+                    "Stock Ledger",
+                ],
+            ]
+        ],
+    },
 ]
 
 # Each item in the list will be shown as an app in the apps page
@@ -83,6 +123,7 @@ doctype_js = {
 	"Delivery Note": "public/js/delivery_note.js",
 	"Requisition": "bsp_engineering/doctype/requisition/requisition.js",
 	"Material Transfer": "bsp_engineering/doctype/material_transfer/material_transfer.js",
+	"Item": "public/js/item.js",
 }
 doctype_list_js = {
 	"Purchase Invoice": "public/js/purchase_invoice_list.js",
@@ -122,6 +163,9 @@ doctype_list_js = {
 jinja = {
 	"methods": "bsp_engineering.utils.jinja_methods",
 }
+
+# Desk / POS boot payload (warehouse switcher eligibility, etc.)
+extend_bootinfo = "bsp_engineering.boot.boot_session"
 
 # Installation
 # ------------
@@ -167,11 +211,13 @@ before_migrate = [
 permission_query_conditions = {
 	"Sales Invoice": "bsp_engineering.utils.invoice_permissions.get_sales_invoice_permission_query",
 	"Purchase Invoice": "bsp_engineering.utils.invoice_permissions.get_purchase_invoice_permission_query",
+	"Production Requirement": "bsp_engineering.bsp_engineering.doctype.production_requirement.production_requirement.get_permission_query_conditions",
 }
 
 has_permission = {
 	"Sales Invoice": "bsp_engineering.utils.invoice_permissions.has_sales_invoice_permission",
 	"Purchase Invoice": "bsp_engineering.utils.invoice_permissions.has_purchase_invoice_permission",
+	"Production Requirement": "bsp_engineering.bsp_engineering.doctype.production_requirement.production_requirement.has_permission",
 }
 
 # DocType Class
@@ -190,7 +236,16 @@ doc_events = {
 	'*': {
 		'on_update': 'bsp_engineering.doc_events.auto_submit.auto_submit_after_save',
 	},
+	'User': {
+		'after_insert': (
+			'bsp_engineering.doc_events.user.sync_pos_profile.after_insert'
+		),
+		'on_update': (
+			'bsp_engineering.doc_events.user.sync_pos_profile.on_update'
+		),
+	},
 	'Item': {
+		'before_insert': 'bsp_engineering.doc_events.item.auto_item_code.set_auto_item_code',
 		'before_validate': (
 			'bsp_engineering.doc_events.item.auto_barcode.ensure_auto_barcode'
 		),
@@ -206,9 +261,10 @@ doc_events = {
 			'bsp_engineering.doc_events.sales_invoice.return_naming_series.enforce_return_naming_series',
 			'bsp_engineering.doc_events.invoice.sync_line_warehouse.sync_line_warehouse_from_source',
 		],
-		'on_submit': (
-			'bsp_engineering.doc_events.sales_invoice.create_payment.create_payment_entry_from_sales_invoice'
-		),
+		'on_submit': [
+			'bsp_engineering.doc_events.sales_invoice.create_payment.create_payment_entry_from_sales_invoice',
+			'bsp_engineering.doc_events.invoice.restock_on_return.restock_sales_invoice_return',
+		],
 		'before_cancel': (
 			'bsp_engineering.doc_events.invoice.cancel_linked_payments.cancel_linked_payment_entries'
 		),
@@ -230,6 +286,7 @@ doc_events = {
 		'on_submit': [
 			'bsp_engineering.doc_events.purchase_invoice.create_payment.create_payment_entry_from_purchase_invoice',
 			'bsp_engineering.doc_events.purchase_invoice.update_delivery_status.update_delivery_status',
+			'bsp_engineering.doc_events.invoice.restock_on_return.restock_purchase_invoice_return',
 		],
 		'on_update_after_submit': (
 			'bsp_engineering.doc_events.purchase_invoice.update_delivery_status.update_delivery_status'
@@ -282,7 +339,23 @@ doc_events = {
 			'bsp_engineering.doc_events.production_plan.auto_workflow.on_submit'
 		),
 	},
+	'Work Order': {
+		'before_validate': (
+			'bsp_engineering.doc_events.work_order.sync_source_warehouse.before_validate'
+		),
+		'validate': (
+			'bsp_engineering.doc_events.work_order.sync_source_warehouse.validate'
+		),
+	},
+	'Salary Slip': {
+		# Stamp production date / wastage week onto molding Additional Salary rows
+		# so earnings & deductions show Date next to repeated component names.
+		'validate': (
+			'bsp_engineering.doc_events.salary_slip.stamp_molding_dates.stamp_molding_dates'
+		),
+	},
 }
+
 
 # Scheduled Tasks
 # ---------------
@@ -304,6 +377,14 @@ scheduler_events = {
 # ------------------------------
 #
 override_whitelisted_methods = {
+	'frappe.desk.query_report.export_query': 'bsp_engineering.overrides.query_report.export_query',
+	# POS Awesome-style Item search (Bangla digits, multi-word, ranked,
+	# paginated) for every Item Link / filter / report in Desk - see
+	# bsp_engineering/api/item_search.py.
+	'frappe.desk.search.search_link': 'bsp_engineering.api.item_search.search_link',
+	'erpnext.controllers.queries.item_query': 'bsp_engineering.api.item_search.item_query',
+	'frappe.desk.reportview.get': 'bsp_engineering.api.item_search.reportview_get',
+	'frappe.desk.reportview.get_count': 'bsp_engineering.api.item_search.reportview_get_count',
 	'posawesome.posawesome.api.items.get_items': (
 		'bsp_engineering.posawesome.overrides.get_items'
 	),
@@ -331,8 +412,40 @@ override_whitelisted_methods = {
 	'posawesome.posawesome.api.purchase_invoices.create_purchase_invoice': (
 		'bsp_engineering.posawesome.overrides.create_purchase_invoice'
 	),
-	'posawesome.posawesome.api.invoice_processing.creation.update_invoice': (
+	# Registered under the path the client actually calls
+	# (posawesome.posawesome.api.invoices.update_invoice, a re-export of
+	# invoice_processing.creation.update_invoice) - override_whitelisted_
+	# methods matches the exact dotted string the client's frappe.call()
+	# sends (see frappe.handler.py: cmd = frappe.override_whitelisted_
+	# method(cmd), applied to the raw request method name before any
+	# frappe.get_attr() resolution), not the function's own canonical
+	# module path. This entry previously used the canonical
+	# invoice_processing.creation path and, as a result, never actually
+	# fired for a real client call - confirmed live via
+	# frappe.override_whitelisted_method("posawesome.posawesome.api.
+	# invoices.update_invoice") returning the string unchanged. That
+	# meant _sync_payload_warehouse/_sync_result_warehouse's fix for a
+	# real, confirmed bug (ERPNext's own Sales/POS Invoice
+	# set_missing_values() -> set_pos_fields() unconditionally resets
+	# every stock item's warehouse to the POS Profile's own default on
+	# every save) was silent dead code - invisible for a normal user
+	# selling from their own assigned warehouse (the reset is a no-op
+	# there), but corrupting every sale a BSP Admin/System Manager made
+	# after switching to a different warehouse, reported live as
+	# "Insufficient stock" against the wrong (profile-default) warehouse
+	# at Pay - see submit_invoice below for the other half of this fix.
+	'posawesome.posawesome.api.invoices.update_invoice': (
 		'bsp_engineering.posawesome.overrides.update_invoice'
+	),
+	# submit_invoice itself (the actual Pay-time call) never had this
+	# protection at all, under any path - a draft's warehouse could be
+	# saved correctly via update_invoice above and still get clobbered
+	# right before the real stock validation/Stock Ledger Entries it
+	# creates, since submit_invoice performs its own doc build from the
+	# client's payload independently. See overrides.submit_invoice's own
+	# docstring for the full detail.
+	'posawesome.posawesome.api.invoices.submit_invoice': (
+		'bsp_engineering.posawesome.overrides.submit_invoice'
 	),
 }
 #
@@ -361,12 +474,13 @@ override_doctype_dashboards = {
 
 # Request Events
 # ----------------
-# before_request = ["bsp_engineering.utils.before_request"]
+# Stock Balance in BSP item-category order (see overrides/stock_balance.py).
+before_request = ["bsp_engineering.overrides.stock_balance.install"]
 # after_request = ["bsp_engineering.utils.after_request"]
 
 # Job Events
 # ----------
-# before_job = ["bsp_engineering.utils.before_job"]
+before_job = ["bsp_engineering.overrides.stock_balance.install"]
 # after_job = ["bsp_engineering.utils.after_job"]
 
 # User Data Protection

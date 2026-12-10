@@ -32,8 +32,16 @@ def _load_pos_profile(pos_profile=None):
 
 
 def _sync_payload_warehouse(payload):
+	"""Stock lines follow the sale warehouse; non-stock lines get none.
+
+	Stock/non-stock comes from the Item master via apply_sale_warehouse --
+	not from row['is_stock_item'], which is missing on any row the client
+	reloaded from the server (so those rows used to be skipped).
+	"""
 	if not isinstance(payload, dict):
 		return
+
+	from posawesome.posawesome.utils.invoice_warehouse import apply_sale_warehouse
 
 	profile = None
 	if payload.get('pos_profile'):
@@ -42,27 +50,16 @@ def _sync_payload_warehouse(payload):
 
 	if not can_change_pos_warehouse():
 		source = resolve_pos_warehouse(company=company, pos_profile=profile)
-		if not source:
-			return
-		payload['set_warehouse'] = source
-		for row in payload.get('items') or []:
-			row['warehouse'] = source
-		for row in payload.get('packed_items') or []:
-			row['warehouse'] = source
-		return
-
-	source = payload.get('set_warehouse')
-	if not source:
-		return
-	for row in payload.get('items') or []:
-		row['warehouse'] = source
-	for row in payload.get('packed_items') or []:
-		row['warehouse'] = source
+	else:
+		source = payload.get('set_warehouse')
+	apply_sale_warehouse(payload, source)
 
 
 def _sync_result_warehouse(result):
 	if not isinstance(result, dict):
 		return result
+
+	from posawesome.posawesome.utils.invoice_warehouse import apply_sale_warehouse
 
 	if not can_change_pos_warehouse():
 		profile = _load_pos_profile(result.get('pos_profile'))
@@ -70,18 +67,13 @@ def _sync_result_warehouse(result):
 			company=result.get('company') or profile.get('company'),
 			pos_profile=profile,
 		)
-		if source:
-			result['set_warehouse'] = source
 	else:
 		source = result.get('set_warehouse')
 
-	if not source:
-		return result
-	for row in result.get('items') or []:
-		if row.get('is_stock_item'):
-			row['warehouse'] = source
-	for row in result.get('packed_items') or []:
-		row['warehouse'] = source
+	if result.get('items') is not None:
+		apply_sale_warehouse(result, source)
+	elif source:
+		result['set_warehouse'] = source
 	return result
 
 
@@ -102,6 +94,55 @@ def update_invoice(data):
 
 
 @frappe.whitelist()
+def submit_invoice(invoice, data, submit_in_background=False):
+	"""Reported live: a BSP Admin/System Manager switches warehouse
+	(and account), adds items, and Pay sometimes fails with "Insufficient
+	stock" against the POS Profile's own default warehouse (e.g. Store
+	Room) even though the real, switched-to warehouse (e.g. Konapara)
+	genuinely has the stock.
+
+	Root cause: ERPNext's own Sales/POS Invoice set_missing_values() ->
+	set_pos_fields() -> get_pos_profile_item_details(..., update_data=True)
+	unconditionally overwrites every stock item's warehouse with the POS
+	Profile's own default warehouse - confirmed live, it really does fire
+	mid-save, on every invoice save/update, regardless of what warehouse
+	was already correctly set on the item. update_invoice() above has
+	carried a fix for this since it was first written
+	(_sync_payload_warehouse/_sync_result_warehouse, driven by the
+	privileged user's own chosen set_warehouse rather than the profile
+	default) - submit_invoice, the actual Pay-time call, never got the
+	same protection, so any staleness anywhere upstream of this exact
+	call (a race between switching warehouse and the item catalog/stock
+	coordinator's own async refresh finishing, a second browser tab, or
+	simply a save cycle that re-ran set_missing_values() after the
+	client last resolved its own warehouse) reaches stock validation and
+	the actual submit uncorrected - and unlike a draft update, this one
+	is not cosmetic: _validate_stock_on_invoice() and the real Stock
+	Ledger Entries this creates both use whatever warehouse is on the
+	doc at this exact point, so the fix has to land on the payload
+	*before* the real submit_invoice runs, not just on what gets
+	returned afterward.
+	"""
+	import json
+
+	from posawesome.posawesome.api.invoice_processing.creation import (
+		submit_invoice as _submit_invoice,
+	)
+
+	# `invoice` is the document being submitted; `data` only carries
+	# payment/submission options. This used to sync `data` -- which has no
+	# items -- so the actual invoice reached submit uncorrected.
+	payload = json.loads(invoice) if isinstance(invoice, str) else (invoice or {})
+	_sync_payload_warehouse(payload)
+	result = _submit_invoice(
+		json.dumps(payload) if isinstance(invoice, str) else payload,
+		data,
+		submit_in_background=submit_in_background,
+	)
+	return _sync_result_warehouse(result)
+
+
+@frappe.whitelist()
 def get_items(
 	pos_profile,
 	warehouse=None,
@@ -116,6 +157,7 @@ def get_items(
 	include_description=False,
 	include_image=False,
 	item_groups=None,
+	sort_by=None,
 ):
 	from posawesome.posawesome.api.item_processing.search import (
 		get_items as _get_items,
@@ -142,6 +184,11 @@ def get_items(
 		include_description=include_description,
 		include_image=include_image,
 		item_groups=item_groups,
+		# Must be passed through: Frappe drops arguments a whitelisted method
+		# doesn't declare, and without it the catalogue came back in item_name
+		# order -- the wrong first page, and a start_after (item_code) cursor
+		# compared against item names.
+		sort_by=sort_by,
 	)
 
 
@@ -207,6 +254,7 @@ def get_delta_items(
 	price_list=None,
 	customer=None,
 	limit=500,
+	warehouse=None,
 ):
 	from posawesome.posawesome.api.items import get_delta_items as _get_delta_items
 
@@ -215,14 +263,18 @@ def get_delta_items(
 	prepared_profile, _target = prepare_pos_profile_for_stock(
 		pos_profile,
 		company=company,
+		warehouse=warehouse,
 	)
 
+	# warehouse passed through too (same reason as sort_by in get_items): the
+	# client's active warehouse, so the delta's stock matches the catalogue.
 	return _get_delta_items(
 		prepared_profile,
 		modified_after=modified_after,
 		price_list=price_list,
 		customer=customer,
 		limit=limit,
+		warehouse=warehouse,
 	)
 
 

@@ -1,6 +1,10 @@
+from itertools import groupby
+
 import frappe
 from frappe import _
 from frappe.utils import flt
+
+from bsp_engineering.utils.item_category_sort import get_item_sort_map, sort_rows_by_item_category
 
 
 def execute(filters=None):
@@ -179,6 +183,17 @@ def get_data(filters):
         if row["name"] not in seen:
             seen.add(row["name"])
 
+    # Invoice grouping (posting_date desc, name desc from the SQL ORDER BY)
+    # stays the primary order; the item lines *within* each invoice follow
+    # BSP's official item-category order (see item_category_sort.py) instead
+    # of raw idx.
+    sort_map = get_item_sort_map()
+    rows = [
+        sorted_row
+        for _invoice, invoice_rows in groupby(rows, key=lambda r: r["name"])
+        for sorted_row in sort_rows_by_item_category(list(invoice_rows), sort_map)
+    ]
+
     return rows
 
 
@@ -208,6 +223,21 @@ def _build_conditions(filters):
 
     if filters.get("item_code"):
         parts.append("AND sii.item_code = %(item_code)s")
+
+    # A warehouse/territory-restricted user sees only their own warehouses'
+    # returns. A return often leaves set_warehouse blank, so the original
+    # invoice's warehouse (return_against) counts too.
+    from bsp_engineering.utils.report_permissions import get_report_permitted_warehouses
+
+    permitted = get_report_permitted_warehouses()
+    if permitted is not None:
+        filters["bsp_permitted_warehouses"] = tuple(permitted) or ("",)
+        parts.append(
+            "AND (sii.warehouse IN %(bsp_permitted_warehouses)s"
+            " OR si.set_warehouse IN %(bsp_permitted_warehouses)s"
+            " OR si.return_against IN (SELECT name FROM `tabSales Invoice`"
+            " WHERE set_warehouse IN %(bsp_permitted_warehouses)s))"
+        )
 
     return " ".join(parts)
 
