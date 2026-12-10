@@ -1,4 +1,4 @@
-name: Frappe Docker V15 Development Build  and Deploy for BSP Engineering
+name: Frappe Docker V16 Development Build  and Deploy for BSP Engineering
 
 on:
   workflow_dispatch:
