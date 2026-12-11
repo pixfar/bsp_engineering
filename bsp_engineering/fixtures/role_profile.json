@@ -7,51 +7,27 @@
   "role_profile": "Showroom User",
   "roles": [
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "Accounts User"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "Employee"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "Item Manager"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "POS Awesome Supervisor"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "POS Manager"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "POS User"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "Sales User"
    },
    {
-    "parent": "Showroom User",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
     "role": "Stock User"
    }
   ]

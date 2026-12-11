@@ -2,232 +2,118 @@
  {
   "block_modules": [
    {
-    "module": "Accounts",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Accounts"
    },
    {
-    "module": "Assets",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Assets"
    },
    {
-    "module": "Automation",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Automation"
    },
    {
-    "module": "Bsp Engineering",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Bsp Engineering"
    },
    {
-    "module": "Bulk Transaction",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Bulk Transaction"
    },
    {
-    "module": "Buying",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Buying"
    },
    {
-    "module": "CRM",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "CRM"
    },
    {
-    "module": "Communication",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Communication"
    },
    {
-    "module": "Contacts",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Contacts"
    },
    {
-    "module": "Core",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Core"
    },
    {
-    "module": "Custom",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Custom"
    },
    {
-    "module": "Desk",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Desk"
    },
    {
-    "module": "EDI",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "EDI"
    },
    {
-    "module": "ERPNext Integrations",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "ERPNext Integrations"
    },
    {
-    "module": "Email",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Email"
    },
    {
-    "module": "Geo",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Geo"
    },
    {
-    "module": "HR",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "HR"
    },
    {
-    "module": "Integrations",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Integrations"
    },
    {
-    "module": "Loan Management",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Loan Management"
    },
    {
-    "module": "Maintenance",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Maintenance"
    },
    {
-    "module": "Manufacturing",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Manufacturing"
    },
    {
-    "module": "Payroll",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Payroll"
    },
    {
-    "module": "Portal",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Portal"
    },
    {
-    "module": "Printing",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Printing"
    },
    {
-    "module": "Projects",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Projects"
    },
    {
-    "module": "Quality Management",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Quality Management"
    },
    {
-    "module": "Regional",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Regional"
    },
    {
-    "module": "Selling",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Selling"
    },
    {
-    "module": "Setup",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Setup"
    },
    {
-    "module": "Social",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Social"
    },
    {
-    "module": "Stock",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Stock"
    },
    {
-    "module": "Subcontracting",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Subcontracting"
    },
    {
-    "module": "Support",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Support"
    },
    {
-    "module": "Telephony",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Telephony"
    },
    {
-    "module": "Utilities",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Utilities"
    },
    {
-    "module": "Website",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Website"
    },
    {
-    "module": "Whitelabel",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Whitelabel"
    },
    {
-    "module": "Workflow",
-    "parent": "Showroom User",
-    "parentfield": "block_modules",
-    "parenttype": "Module Profile"
+    "module": "Workflow"
    }
   ],
   "docstatus": 0,

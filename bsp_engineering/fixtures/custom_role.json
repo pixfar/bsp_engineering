@@ -9,33 +9,18 @@
   "report": "Accounts Payable Summary",
   "roles": [
    {
-    "parent": "idc8jij8cc",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "idc8jij8cc",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Purchase User"
    },
    {
-    "parent": "idc8jij8cc",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "idc8jij8cc",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Auditor"
    },
    {
-    "parent": "idc8jij8cc",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -50,21 +35,12 @@
   "report": "Accounts Receivable Summary",
   "roles": [
    {
-    "parent": "ide9ghe7ph",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ide9ghe7ph",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "ide9ghe7ph",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -79,21 +55,12 @@
   "report": "Customer Ledger Summary",
   "roles": [
    {
-    "parent": "ideenqjpre",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ideenqjpre",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "ideenqjpre",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -108,33 +75,18 @@
   "report": "Item-wise Purchase Register",
   "roles": [
    {
-    "parent": "idepqi4tr9",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "idepqi4tr9",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Purchase User"
    },
    {
-    "parent": "idepqi4tr9",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Auditor"
    },
    {
-    "parent": "idepqi4tr9",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "idepqi4tr9",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -149,21 +101,12 @@
   "report": "Item-wise Sales Register",
   "roles": [
    {
-    "parent": "ideupsmmj0",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ideupsmmj0",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "ideupsmmj0",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -178,27 +121,15 @@
   "report": "Profit and Loss Statement",
   "roles": [
    {
-    "parent": "ide6883ihj",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "ide6883ihj",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ide6883ihj",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Auditor"
    },
    {
-    "parent": "ide6883ihj",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -213,33 +144,18 @@
   "report": "Purchase Register",
   "roles": [
    {
-    "parent": "ide080g7nk",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "ide080g7nk",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Purchase User"
    },
    {
-    "parent": "ide080g7nk",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ide080g7nk",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Auditor"
    },
    {
-    "parent": "ide080g7nk",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -254,21 +170,12 @@
   "report": "Sales Register",
   "roles": [
    {
-    "parent": "ide8bebfsq",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ide8bebfsq",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts User"
    },
    {
-    "parent": "ide8bebfsq",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -283,21 +190,12 @@
   "report": "Stock Balance",
   "roles": [
    {
-    "parent": "ide0s8q49e",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Stock User"
    },
    {
-    "parent": "ide0s8q49e",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ide0s8q49e",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]
@@ -312,21 +210,12 @@
   "report": "Stock Ledger",
   "roles": [
    {
-    "parent": "ide4rfvauh",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Stock User"
    },
    {
-    "parent": "ide4rfvauh",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "Accounts Manager"
    },
    {
-    "parent": "ide4rfvauh",
-    "parentfield": "roles",
-    "parenttype": "Custom Role",
     "role": "BSP Viewer"
    }
   ]

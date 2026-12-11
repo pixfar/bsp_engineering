@@ -1,17 +1,25 @@
 [
  {
+  "align": null,
   "content": "<div style=\"text-align:center;width:100%;\"><div style=\"padding:0 140px;text-align:center;\"><img src=\"https://res.cloudinary.com/dydfwvvro/image/upload/v1793943866/header-image_ktwoqi.jpg\" style=\"width:100%;max-height:118px;object-fit:contain;display:block;margin:0 auto 2px;\"></div><div style=\"font-size:14px;font-weight:400;line-height:1.15;margin:1px 0 0;text-align:center;\">HEAD OFFICE: 362, Mirhajirbag (East of Kacha Bazar), Jatrabari, Dhaka-1204, Bangladesh.</div><div style=\"font-size:14px;font-weight:400;line-height:1.15;margin:0;text-align:center;\">Mobile: +8801866-991302, +8801805-955902 &nbsp; Email: bspengineeringworks@gmail.com</div></div>",
+  "custom_css": null,
   "disabled": 0,
+  "docstatus": 0,
   "doctype": "Letter Head",
   "footer": "<div style=\"text-align:center;font-size:12px;color:#555;\">362 Mirhazirbag, Dhaka 1204, Bangladesh | +880 1805 955 902 | bspengineeringworks@gmail.com</div>",
   "footer_align": "Center",
+  "footer_image": null,
   "footer_image_height": 0.0,
   "footer_image_width": 0.0,
+  "footer_script": null,
   "footer_source": "HTML",
+  "header_script": null,
+  "image": null,
   "image_height": 0.0,
   "image_width": 0.0,
   "is_default": 1,
   "letter_head_name": "BSP Letter Head",
+  "modified": "2026-12-12 00:17:44.833111",
   "name": "BSP Letter Head",
   "source": "HTML"
  }
