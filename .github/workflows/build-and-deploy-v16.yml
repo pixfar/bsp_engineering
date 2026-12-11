@@ -51,7 +51,7 @@ jobs:
             },
             {
               "url": "https://github.com/pixfar/POS-Awesome-V15",
-              "branch": "master"
+              "branch": "version-16"
             },
             {
               "url": "https://github.com/frappe/lending.git",
