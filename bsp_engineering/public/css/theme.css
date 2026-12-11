@@ -32,3 +32,32 @@
 .control-value {
 	border: 1px solid #000000 !important;
 }
+
+/* Full-width responsive module grid on /desk */
+body.desktop-page .page-container,
+body.desktop-page .page-body,
+body.desktop-page .layout-main,
+body.desktop-page .layout-main-section-wrapper,
+body.desktop-page .layout-main-section,
+body.desktop-page .desktop-wrapper,
+body.desktop-page .desktop-container {
+	width: 100% !important;
+	max-width: 100% !important;
+}
+body.desktop-page .desktop-container {
+	justify-content: flex-start !important;
+}
+body.desktop-page .desktop-container > .icons-container,
+body.desktop-page .desktop-container .icons-container {
+	width: 100% !important;
+	max-width: 1560px !important;
+	margin: 24px auto 0 !important;
+	padding: 24px 80px !important;
+	box-sizing: border-box !important;
+}
+body.desktop-page .desktop-container .icons-container > .icons {
+	width: 100% !important;
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) !important;
+	grid-template-rows: auto !important;
+	gap: 20px 16px !important;
+}

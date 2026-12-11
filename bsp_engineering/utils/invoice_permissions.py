@@ -26,7 +26,7 @@ def _owner_only_condition(doctype, user=None):
 def _has_owner_permission(doc, user=None):
 	user = user or frappe.session.user
 	if is_privileged_invoice_viewer(user):
-		return None
+		return True
 	return doc.owner == user
 
 

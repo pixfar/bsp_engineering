@@ -10,7 +10,11 @@ def get_data(data=None):
 		data = frappe._dict(data)
 
 	if not data.get('fieldname'):
-		data.fieldname = 'custom_requisition'
+		data.fieldname = 'requisition'
+
+	non_standard = dict(data.get('non_standard_fieldnames') or {})
+	non_standard['Stock Entry'] = 'custom_requisition'
+	data.non_standard_fieldnames = non_standard
 
 	if not data.get('transactions'):
 		data.transactions = []

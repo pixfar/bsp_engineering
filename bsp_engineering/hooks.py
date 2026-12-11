@@ -13,7 +13,7 @@ app_license = "mit"
 # Custom CSS
 
 app_include_css = [
-    "/assets/bsp_engineering/css/theme.css",
+    "/assets/bsp_engineering/css/theme.css?v=3",
     "bsp_report.bundle.css",
 ]
 app_include_js = [
@@ -81,15 +81,18 @@ fixtures = [
 ]
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "bsp_engineering",
-# 		"logo": "/assets/bsp_engineering/logo.png",
-# 		"title": "Bsp Engineering",
-# 		"route": "/bsp_engineering",
-# 		"has_permission": "bsp_engineering.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "bsp_engineering",
+		"logo": "/assets/bsp_engineering/images/bsp-logo.jpg",
+		"title": "BSP Engineering",
+		"route": "/app/bsp-engineering",
+	}
+]
+
+after_migrate = [
+	"bsp_engineering.patches.v1_0.flatten_desktop_module_icons.execute",
+]
 
 # Includes in <head>
 # ------------------
