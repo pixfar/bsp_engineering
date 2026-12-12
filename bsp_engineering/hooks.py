@@ -1,5 +1,5 @@
 app_name = "bsp_engineering"
-app_title = "Bsp Engineering"
+app_title = "BSP Engineering"
 app_publisher = "Pixfar"
 app_description = "A app for BSP Engineering Works"
 app_email = "query@pixfar.com"
@@ -23,21 +23,12 @@ app_include_js = [
 
 # Fixtures 
 
+# Workspace is NOT a fixture on purpose.
+# `bench --site all export-fixtures` overwrites shared fixture files per site;
+# a site without "BSP Engineering" would write [] and break /desk/bsp-engineering.
+# The page is shipped as a standard module workspace plus
+# setup/ensure_bsp_workspace.py (after_migrate).
 fixtures = [
-	{
-        "dt": "Workspace",
-        "filters": [
-            [
-                "name",
-                "in",
-                [
-                    "BSP Engineering",
-                    "BSP",
-                    "My Workspace",
-                ],
-            ]
-        ],
-    },
     { "dt": "Custom Field" },
     { "dt": "Property Setter" },
     { "dt": "Client Script" },
@@ -92,6 +83,7 @@ add_to_apps_screen = [
 ]
 
 after_migrate = [
+	"bsp_engineering.setup.ensure_bsp_workspace.execute",
 	"bsp_engineering.patches.v1_0.flatten_desktop_module_icons.execute",
 ]
 
