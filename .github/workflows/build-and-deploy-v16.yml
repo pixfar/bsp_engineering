@@ -43,7 +43,7 @@ jobs:
             },
             {
               "url": "https://gitlab.com/pixfar/whitelabel.git",
-              "branch": "master"
+              "branch": "version-16"
             },
             {
               "url": "https://github.com/pixfar/bsp_engineering.git",
