@@ -31,6 +31,7 @@ fixtures = [
                 "name",
                 "in",
                 [
+                    "BSP Engineering",
                     "BSP",
                     "My Workspace",
                 ],
@@ -86,7 +87,7 @@ add_to_apps_screen = [
 		"name": "bsp_engineering",
 		"logo": "/assets/bsp_engineering/images/bsp-logo.jpg",
 		"title": "BSP Engineering",
-		"route": "/app/bsp-engineering",
+		"route": "/desk/bsp-engineering",
 	}
 ]
 
