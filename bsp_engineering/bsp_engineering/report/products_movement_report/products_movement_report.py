@@ -32,8 +32,7 @@ IN_FIELDS = (
 	"transfer_received",
 	"material_receipt",
 	"sales_return",
-	"finished_goods",
-	"production_received",
+	"production",
 )
 
 # Qty fields that decrease warehouse stock in the period.
@@ -43,11 +42,17 @@ OUT_FIELDS = (
 	"material_issue",
 	"purchase_return",
 	"raw_materials",
-	"production_qty",
 )
 
 
 def _columns():
+	"""Column order: Opening → Stock In → Stock Out → Closing.
+
+	Simple production view:
+	- Production (In) = goods coming from Manufacture
+	- Raw Materials (Out) = materials used in Manufacture
+	Material Transfer for Manufacture is counted under Transfer In/Out.
+	"""
 	return [
 		{
 			"label": _("Item Code"),
@@ -65,13 +70,8 @@ def _columns():
 			"width": 140,
 		},
 		{"label": _("Opening Qty"), "fieldname": "opening_qty", "fieldtype": "Float", "width": 110},
+		# --- Stock In ---
 		{"label": _("Purchase Qty"), "fieldname": "purchase_qty", "fieldtype": "Float", "width": 110},
-		{
-			"label": _("Purchase Return"),
-			"fieldname": "purchase_return",
-			"fieldtype": "Float",
-			"width": 120,
-		},
 		{
 			"label": _("Transfer Received"),
 			"fieldname": "transfer_received",
@@ -86,18 +86,14 @@ def _columns():
 		},
 		{"label": _("Sales Return"), "fieldname": "sales_return", "fieldtype": "Float", "width": 110},
 		{
-			"label": _("Finished Goods"),
-			"fieldname": "finished_goods",
+			"label": _("Production"),
+			"fieldname": "production",
 			"fieldtype": "Float",
-			"width": 120,
-		},
-		{
-			"label": _("Production In"),
-			"fieldname": "production_received",
-			"fieldtype": "Float",
-			"width": 120,
+			"width": 110,
+			"description": _("Stock In from production (Manufacture finished goods)."),
 		},
 		{"label": _("Total In Qty"), "fieldname": "total_in_qty", "fieldtype": "Float", "width": 110},
+		# --- Stock Out ---
 		{"label": _("Sales Qty"), "fieldname": "sales_qty", "fieldtype": "Float", "width": 100},
 		{"label": _("Transfer Send"), "fieldname": "transfer_send", "fieldtype": "Float", "width": 120},
 		{
@@ -107,16 +103,17 @@ def _columns():
 			"width": 120,
 		},
 		{
-			"label": _("Raw Materials"),
-			"fieldname": "raw_materials",
+			"label": _("Purchase Return"),
+			"fieldname": "purchase_return",
 			"fieldtype": "Float",
 			"width": 120,
 		},
 		{
-			"label": _("Production"),
-			"fieldname": "production_qty",
+			"label": _("Raw Materials"),
+			"fieldname": "raw_materials",
 			"fieldtype": "Float",
-			"width": 110,
+			"width": 120,
+			"description": _("Stock Out of materials used in production (Manufacture)."),
 		},
 		{"label": _("Total Out Qty"), "fieldname": "total_out_qty", "fieldtype": "Float", "width": 110},
 		{"label": _("Current Stock"), "fieldname": "current_stock", "fieldtype": "Float", "width": 120},
@@ -346,9 +343,12 @@ def _stock_entry_qty(
 		.groupby(item.name, item.item_name, item.item_group)
 	)
 	if finished_only is True:
+		# Manufacture output / FG produced (not a warehouse filter).
 		query = query.where(Coalesce(line.is_finished_item, 0) == 1)
 	elif finished_only is False:
+		# Raw materials consumed on Manufacture (exclude FG + scrap lines).
 		query = query.where(Coalesce(line.is_finished_item, 0) == 0)
+		query = query.where(Coalesce(line.is_scrap_item, 0) == 0)
 	if exclude_opening:
 		# Opening vouchers are counted in Opening Qty, not period In/Out.
 		query = query.where(Coalesce(entry.is_opening, "No") != "Yes")
@@ -423,6 +423,14 @@ def execute(filters=None):
 		_stock_entry_qty(filters, warehouse_names, "Material Transfer", "t_warehouse"),
 		"transfer_received",
 	)
+	# Transfers into WIP also count as transfer received.
+	_add_qty(
+		by_code,
+		_stock_entry_qty(
+			filters, warehouse_names, "Material Transfer for Manufacture", "t_warehouse"
+		),
+		"transfer_received",
+	)
 	_add_qty(
 		by_code,
 		_stock_entry_qty(filters, warehouse_names, "Material Receipt", "t_warehouse"),
@@ -446,6 +454,7 @@ def execute(filters=None):
 		),
 		"sales_return",
 	)
+	# Stock In from production (Manufacture finished goods).
 	_add_qty(
 		by_code,
 		_stock_entry_qty(
@@ -455,15 +464,7 @@ def execute(filters=None):
 			"t_warehouse",
 			finished_only=True,
 		),
-		"finished_goods",
-	)
-	# WIP / shop-floor receives raw materials for production.
-	_add_qty(
-		by_code,
-		_stock_entry_qty(
-			filters, warehouse_names, "Material Transfer for Manufacture", "t_warehouse"
-		),
-		"production_received",
+		"production",
 	)
 
 	# --- Outbound (only stock-posting vouchers) ---
@@ -482,6 +483,14 @@ def execute(filters=None):
 	_add_qty(
 		by_code,
 		_stock_entry_qty(filters, warehouse_names, "Material Transfer", "s_warehouse"),
+		"transfer_send",
+	)
+	# Transfers out to WIP also count as transfer send.
+	_add_qty(
+		by_code,
+		_stock_entry_qty(
+			filters, warehouse_names, "Material Transfer for Manufacture", "s_warehouse"
+		),
 		"transfer_send",
 	)
 	_add_qty(
@@ -511,6 +520,7 @@ def execute(filters=None):
 		),
 		"purchase_return",
 	)
+	# Stock Out of materials used in production.
 	_add_qty(
 		by_code,
 		_stock_entry_qty(
@@ -521,14 +531,6 @@ def execute(filters=None):
 			finished_only=False,
 		),
 		"raw_materials",
-	)
-	# Store / source warehouse issues materials into production.
-	_add_qty(
-		by_code,
-		_stock_entry_qty(
-			filters, warehouse_names, "Material Transfer for Manufacture", "s_warehouse"
-		),
-		"production_qty",
 	)
 
 	low_stock_map = _low_stock_map(list(by_code.keys()), warehouse_names)
