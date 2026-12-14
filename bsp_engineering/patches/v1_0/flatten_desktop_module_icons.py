@@ -15,42 +15,40 @@ BSP_ROUTE = "/desk/bsp-engineering"
 
 
 def _ensure_bsp_app_icon():
-	"""Keep a visible top-level Desktop Icon for BSP Engineering (like POS Awesome)."""
+	"""Keep a visible top-level Desktop Icon for BSP Engineering (like POS Awesome).
+
+	link_type stays External (Desktop Icon only allows External / Workspace
+	Sidebar for App icons), but the relative /desk route must not open a new
+	tab -- bsp_desk_icon.js retargets the rendered <a> to same-tab navigation.
+	"""
+	values = {
+		"hidden": 0,
+		"parent_icon": None,
+		"link": BSP_ROUTE,
+		"logo_url": BSP_LOGO,
+		"link_type": "External",
+		"icon_type": "App",
+		"app": BSP_APP,
+	}
 	existing = frappe.db.exists("Desktop Icon", {"icon_type": "App", "app": BSP_APP})
 	if existing:
 		frappe.db.set_value(
 			"Desktop Icon",
 			existing,
-			{
-				"hidden": 0,
-				"parent_icon": None,
-				"link": BSP_ROUTE,
-				"logo_url": BSP_LOGO,
-			},
+			values,
 			update_modified=False,
 		)
 		return
 
 	if frappe.db.exists("Desktop Icon", BSP_ICON_LABEL):
 		doc = frappe.get_doc("Desktop Icon", BSP_ICON_LABEL)
-		doc.icon_type = "App"
-		doc.link_type = "External"
-		doc.app = BSP_APP
-		doc.link = BSP_ROUTE
-		doc.logo_url = BSP_LOGO
-		doc.hidden = 0
-		doc.parent_icon = None
+		doc.update(values)
 		doc.save(ignore_permissions=True)
 		return
 
 	icon = frappe.new_doc("Desktop Icon")
 	icon.label = BSP_ICON_LABEL
-	icon.icon_type = "App"
-	icon.link_type = "External"
-	icon.app = BSP_APP
-	icon.link = BSP_ROUTE
-	icon.logo_url = BSP_LOGO
-	icon.hidden = 0
+	icon.update(values)
 	icon.insert(ignore_permissions=True, ignore_if_duplicate=True)
 
 

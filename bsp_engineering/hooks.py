@@ -13,7 +13,7 @@ app_license = "mit"
 # Custom CSS
 
 app_include_css = [
-    "/assets/bsp_engineering/css/theme.css?v=3",
+    "/assets/bsp_engineering/css/theme.css?v=4",
     "bsp_report.bundle.css",
 ]
 app_include_js = [
@@ -84,6 +84,7 @@ add_to_apps_screen = [
 
 after_migrate = [
 	"bsp_engineering.setup.ensure_bsp_workspace.execute",
+	"bsp_engineering.setup.ensure_bsp_sidebar.execute",
 	"bsp_engineering.patches.v1_0.flatten_desktop_module_icons.execute",
 ]
 

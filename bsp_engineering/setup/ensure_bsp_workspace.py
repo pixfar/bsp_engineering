@@ -102,6 +102,31 @@ def _repair_fixture_file(doc_dict):
 			f.write("\n")
 
 
+def _sync_workspace_from_seed(doc_dict):
+	"""Always refresh content / links / shortcuts from the seed so migrate
+	picks up report-card regrouping without deleting a healthy workspace."""
+	if not frappe.db.exists("Workspace", WORKSPACE_NAME):
+		frappe.get_doc(doc_dict).insert(ignore_permissions=True)
+		return
+
+	doc = frappe.get_doc("Workspace", WORKSPACE_NAME)
+	doc.content = doc_dict.get("content") or doc.content
+	doc.icon = doc_dict.get("icon") or doc.icon
+	doc.indicator_color = doc_dict.get("indicator_color") or doc.indicator_color
+	doc.public = 1
+	doc.is_hidden = 0
+	doc.module = MODULE
+	doc.standard = 1
+	doc.for_user = ""
+	doc.set("links", doc_dict.get("links") or [])
+	doc.set("shortcuts", doc_dict.get("shortcuts") or [])
+	doc.set("charts", doc_dict.get("charts") or [])
+	doc.set("number_cards", doc_dict.get("number_cards") or [])
+	doc.set("quick_lists", doc_dict.get("quick_lists") or [])
+	doc.set("custom_blocks", doc_dict.get("custom_blocks") or [])
+	doc.save(ignore_permissions=True)
+
+
 def ensure_bsp_engineering_workspace():
 	"""Guarantee /desk/bsp-engineering exists after migrate / fixture sync.
 
@@ -120,24 +145,7 @@ def ensure_bsp_engineering_workspace():
 
 	doc_dict = _normalize(raw)
 	_repair_fixture_file(doc_dict)
-
-	if _workspace_is_healthy():
-		return
-
-	from frappe.modules.import_file import import_doc
-
-	# Prefer importing the module JSON path when present (standard sync shape).
-	module_json = _seed_paths()[1]
-	if os.path.exists(module_json):
-		import_doc(module_json)
-	else:
-		# Fall back to creating from the in-memory dict.
-		if frappe.db.exists("Workspace", WORKSPACE_NAME):
-			existing = frappe.get_doc("Workspace", WORKSPACE_NAME)
-			existing.update(doc_dict)
-			existing.save(ignore_permissions=True)
-		else:
-			frappe.get_doc(doc_dict).insert(ignore_permissions=True)
+	_sync_workspace_from_seed(doc_dict)
 
 	# Force visibility flags even if import left them wrong.
 	if frappe.db.exists("Workspace", WORKSPACE_NAME):

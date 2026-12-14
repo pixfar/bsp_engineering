@@ -61,3 +61,47 @@ body.desktop-page .desktop-container .icons-container > .icons {
 	grid-template-rows: auto !important;
 	gap: 20px 16px !important;
 }
+
+/* Persistent Return to POS on Desk (any page) */
+.bsp-return-to-pos {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	text-decoration: none !important;
+	font-weight: 600;
+	line-height: 1.2;
+}
+.bsp-return-to-pos--sidebar {
+	margin: 0 10px 10px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--primary);
+	color: #fff !important;
+	box-shadow: var(--shadow-sm);
+}
+.body-sidebar-bottom > .bsp-return-to-pos--sidebar {
+	order: -1;
+	width: calc(100% - 20px);
+	box-sizing: border-box;
+	justify-content: center;
+}
+.bsp-return-to-pos--sidebar:hover {
+	filter: brightness(0.95);
+	color: var(--fg-color, #fff) !important;
+}
+.bsp-return-to-pos--sidebar .bsp-return-to-pos__icon,
+.bsp-return-to-pos--sidebar .bsp-return-to-pos__icon use,
+.bsp-return-to-pos--sidebar .bsp-return-to-pos__icon svg {
+	color: inherit;
+	fill: currentColor;
+}
+.bsp-return-to-pos--actions {
+	margin-right: 8px;
+}
+body.desk-sidebar-collapsed .bsp-return-to-pos--sidebar .bsp-return-to-pos__label {
+	display: none;
+}
+body.desk-sidebar-collapsed .bsp-return-to-pos--sidebar {
+	justify-content: center;
+	padding: 10px;
+}

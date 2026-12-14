@@ -86,22 +86,38 @@ def _export_query(form_params, csv_params, populate_response=True):
 
     layout = {}
 
-    def build_xlsx_data(data, visible_idx, include_indentation, include_filters=False, **kwargs):
-        result, column_widths = original_build_xlsx_data(
-            data, visible_idx, include_indentation, include_filters=include_filters, **kwargs
+    def build_xlsx_data(
+        data,
+        visible_idx=None,
+        include_indentation=False,
+        include_filters=False,
+        ignore_visible_idx=False,
+        include_hidden_columns=False,
+        *,
+        build_styles=False,
+        **kwargs,
+    ):
+        # Match Frappe v16 signature (visible_idx optional; returns styles too).
+        result, column_widths, styles = original_build_xlsx_data(
+            data,
+            visible_idx=visible_idx,
+            include_indentation=include_indentation,
+            include_filters=include_filters,
+            ignore_visible_idx=ignore_visible_idx,
+            include_hidden_columns=include_hidden_columns,
+            build_styles=build_styles,
+            **kwargs,
         )
-        # Frappe puts the applied filters first, ended by an empty row, then
-        # the column labels.
-        has_filters = cint(include_filters) and data.filters
-        layout["header_idx"] = result.index([]) + 1 if has_filters else 0
+        # Frappe puts applied filters first, ended by empty row, then labels.
+        has_filters = cint(include_filters) and (data.applied_filters or data.filters)
+        try:
+            layout["header_idx"] = result.index([]) + 1 if has_filters else 0
+        except ValueError:
+            layout["header_idx"] = 0
         layout["column_count"] = len(column_widths)
-        # Frappe appends the total row as a plain list, which build_xlsx_data
-        # passes through as-is -- so it is the last exported row only if the
-        # very same object ends the export.
-        layout["has_total_row"] = bool(
-            cint(data.get("add_total_row")) and data.result and result and result[-1] is data.result[-1]
-        )
-        return result, column_widths
+        # Total row is last data row when add_total_row is set.
+        layout["has_total_row"] = bool(cint(data.get("add_total_row")) and data.result and result)
+        return result, column_widths, styles
 
     try:
         # Temporarily monkey-patch so Frappe's _export_query uses our wrappers

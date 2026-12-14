@@ -8,3 +8,5 @@ import "./item_auto_code.js";
 import "./bsp_item_search.js";
 import "./report_styling.js";
 import "./report_zero_filters.js";
+import "./bsp_desk_icon.js";
+import "./bsp_return_to_pos.js";
